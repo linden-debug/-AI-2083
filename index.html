@@ -1,0 +1,781 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>图书管理系统</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+        "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      background: #f5f7fa;
+      color: #2c3e50;
+      line-height: 1.5;
+      padding: 24px;
+    }
+
+    .container {
+      max-width: 1100px;
+      margin: 0 auto;
+      background: #ffffff;
+      border-radius: 8px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+      padding: 24px;
+    }
+
+    h1 {
+      font-size: 24px;
+      font-weight: 600;
+      margin-bottom: 8px;
+      color: #1a202c;
+    }
+
+    .subtitle {
+      color: #718096;
+      font-size: 13px;
+      margin-bottom: 24px;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      margin-bottom: 16px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid #e2e8f0;
+    }
+
+    .toolbar input[type="text"],
+    .toolbar select {
+      padding: 8px 12px;
+      border: 1px solid #cbd5e0;
+      border-radius: 4px;
+      font-size: 14px;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    .toolbar input[type="text"]:focus,
+    .toolbar select:focus {
+      border-color: #4299e1;
+    }
+
+    .toolbar input[type="text"] {
+      flex: 1;
+      min-width: 200px;
+    }
+
+    .btn {
+      padding: 8px 16px;
+      border: none;
+      border-radius: 4px;
+      font-size: 14px;
+      cursor: pointer;
+      transition: background-color 0.15s, opacity 0.15s;
+      font-family: inherit;
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: #4299e1;
+      color: #ffffff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: #3182ce;
+    }
+
+    .btn-success {
+      background: #48bb78;
+      color: #ffffff;
+    }
+
+    .btn-success:hover:not(:disabled) {
+      background: #38a169;
+    }
+
+    .btn-secondary {
+      background: #edf2f7;
+      color: #2d3748;
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: #e2e8f0;
+    }
+
+    .btn-danger {
+      background: #f56565;
+      color: #ffffff;
+    }
+
+    .btn-danger:hover:not(:disabled) {
+      background: #e53e3e;
+    }
+
+    .btn-sm {
+      padding: 4px 10px;
+      font-size: 13px;
+    }
+
+    .stats {
+      display: flex;
+      gap: 16px;
+      margin-bottom: 16px;
+      font-size: 13px;
+      color: #4a5568;
+    }
+
+    .stats span {
+      padding: 4px 10px;
+      background: #edf2f7;
+      border-radius: 4px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+
+    thead {
+      background: #f7fafc;
+    }
+
+    th, td {
+      padding: 10px 12px;
+      text-align: left;
+      border-bottom: 1px solid #e2e8f0;
+    }
+
+    th {
+      font-weight: 600;
+      color: #4a5568;
+      font-size: 13px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    tbody tr:hover {
+      background: #f7fafc;
+    }
+
+    .status-badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 12px;
+      font-size: 12px;
+      font-weight: 500;
+    }
+
+    .status-available {
+      background: #c6f6d5;
+      color: #22543d;
+    }
+
+    .status-borrowed {
+      background: #fed7d7;
+      color: #742a2a;
+    }
+
+    .status-lost {
+      background: #e2e8f0;
+      color: #4a5568;
+    }
+
+    .actions {
+      display: flex;
+      gap: 6px;
+    }
+
+    .empty {
+      text-align: center;
+      padding: 48px 16px;
+      color: #a0aec0;
+      font-size: 14px;
+    }
+
+    /* Modal */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.45);
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+    }
+
+    .modal-overlay.active {
+      display: flex;
+    }
+
+    .modal {
+      background: #ffffff;
+      border-radius: 8px;
+      padding: 24px;
+      width: 100%;
+      max-width: 480px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
+    }
+
+    .modal h2 {
+      font-size: 18px;
+      margin-bottom: 16px;
+      color: #1a202c;
+    }
+
+    .form-group {
+      margin-bottom: 12px;
+    }
+
+    .form-group label {
+      display: block;
+      margin-bottom: 4px;
+      font-size: 13px;
+      color: #4a5568;
+      font-weight: 500;
+    }
+
+    .form-group input,
+    .form-group select {
+      width: 100%;
+      padding: 8px 12px;
+      border: 1px solid #cbd5e0;
+      border-radius: 4px;
+      font-size: 14px;
+      font-family: inherit;
+      outline: none;
+    }
+
+    .form-group input:focus,
+    .form-group select:focus {
+      border-color: #4299e1;
+    }
+
+    .form-error {
+      color: #e53e3e;
+      font-size: 12px;
+      margin-top: 4px;
+      min-height: 16px;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 20px;
+    }
+
+    .confirm-text {
+      margin-bottom: 20px;
+      color: #4a5568;
+      font-size: 14px;
+    }
+
+    .confirm-text strong {
+      color: #1a202c;
+    }
+
+    @media (max-width: 640px) {
+      body {
+        padding: 12px;
+      }
+      .container {
+        padding: 16px;
+      }
+      .toolbar {
+        flex-direction: column;
+        align-items: stretch;
+      }
+      .toolbar input[type="text"] {
+        min-width: 0;
+      }
+      th, td {
+        padding: 8px 6px;
+        font-size: 13px;
+      }
+      .actions {
+        flex-direction: column;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>图书管理系统</h1>
+    <p class="subtitle">数据保存在浏览器 localStorage，关闭页面后仍可保留</p>
+
+    <div class="toolbar">
+      <input type="text" id="searchInput" placeholder="搜索书名 / 作者 / ISBN" />
+      <select id="statusFilter">
+        <option value="">全部状态</option>
+        <option value="available">在馆</option>
+        <option value="borrowed">借出</option>
+        <option value="lost">遗失</option>
+      </select>
+      <button class="btn btn-primary" id="addBtn">新增图书</button>
+      <button class="btn btn-secondary" id="exportBtn">导出 JSON</button>
+      <button class="btn btn-secondary" id="importBtn">导入 JSON</button>
+      <input type="file" id="importFile" accept="application/json" style="display:none" />
+    </div>
+
+    <div class="stats">
+      <span>总计：<strong id="statTotal">0</strong> 本</span>
+      <span>在馆：<strong id="statAvailable">0</strong></span>
+      <span>借出：<strong id="statBorrowed">0</strong></span>
+      <span>遗失：<strong id="statLost">0</strong></span>
+      <span>显示：<strong id="statVisible">0</strong></span>
+    </div>
+
+    <table>
+      <thead>
+        <tr>
+          <th>书名</th>
+          <th>作者</th>
+          <th>ISBN</th>
+          <th>状态</th>
+          <th>操作</th>
+        </tr>
+      </thead>
+      <tbody id="bookTableBody"></tbody>
+    </table>
+    <div class="empty" id="emptyState" style="display:none">暂无图书，点击「新增图书」开始添加</div>
+  </div>
+
+  <!-- Edit / Add Modal -->
+  <div class="modal-overlay" id="editModal">
+    <div class="modal">
+      <h2 id="modalTitle">新增图书</h2>
+      <form id="bookForm">
+        <input type="hidden" id="bookId" />
+        <div class="form-group">
+          <label for="titleInput">书名 <span style="color:#e53e3e">*</span></label>
+          <input type="text" id="titleInput" maxlength="120" required />
+        </div>
+        <div class="form-group">
+          <label for="authorInput">作者 <span style="color:#e53e3e">*</span></label>
+          <input type="text" id="authorInput" maxlength="80" required />
+        </div>
+        <div class="form-group">
+          <label for="isbnInput">ISBN <span style="color:#e53e3e">*</span></label>
+          <input type="text" id="isbnInput" maxlength="20" required />
+        </div>
+        <div class="form-group">
+          <label for="statusSelect">状态</label>
+          <select id="statusSelect">
+            <option value="available">在馆</option>
+            <option value="borrowed">借出</option>
+            <option value="lost">遗失</option>
+          </select>
+        </div>
+        <div class="form-error" id="formError"></div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" id="cancelBtn">取消</button>
+          <button type="submit" class="btn btn-primary" id="saveBtn">保存</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Delete Confirm Modal -->
+  <div class="modal-overlay" id="deleteModal">
+    <div class="modal">
+      <h2>确认删除</h2>
+      <p class="confirm-text">确定要删除图书 <strong id="deleteBookTitle"></strong> ？此操作不可撤销。</p>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-secondary" id="cancelDeleteBtn">取消</button>
+        <button type="button" class="btn btn-danger" id="confirmDeleteBtn">删除</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      var STORAGE_KEY = 'bookManager.books.v1';
+      var STATUS_LABELS = {
+        available: '在馆',
+        borrowed: '借出',
+        lost: '遗失'
+      };
+      var STATUS_CLASSES = {
+        available: 'status-available',
+        borrowed: 'status-borrowed',
+        lost: 'status-lost'
+      };
+      var ISBN_PATTERN = /^[0-9Xx\- ]{6,20}$/;
+
+      // ---------- State ----------
+      var books = loadBooks();
+      var searchTerm = '';
+      var statusFilter = '';
+      var pendingDeleteId = null;
+
+      // ---------- DOM refs ----------
+      var bookTableBody = document.getElementById('bookTableBody');
+      var emptyState = document.getElementById('emptyState');
+      var searchInput = document.getElementById('searchInput');
+      var statusFilterEl = document.getElementById('statusFilter');
+      var addBtn = document.getElementById('addBtn');
+      var exportBtn = document.getElementById('exportBtn');
+      var importBtn = document.getElementById('importBtn');
+      var importFile = document.getElementById('importFile');
+
+      var editModal = document.getElementById('editModal');
+      var modalTitle = document.getElementById('modalTitle');
+      var bookForm = document.getElementById('bookForm');
+      var bookIdInput = document.getElementById('bookId');
+      var titleInput = document.getElementById('titleInput');
+      var authorInput = document.getElementById('authorInput');
+      var isbnInput = document.getElementById('isbnInput');
+      var statusSelect = document.getElementById('statusSelect');
+      var formError = document.getElementById('formError');
+      var cancelBtn = document.getElementById('cancelBtn');
+      var saveBtn = document.getElementById('saveBtn');
+
+      var deleteModal = document.getElementById('deleteModal');
+      var deleteBookTitle = document.getElementById('deleteBookTitle');
+      var cancelDeleteBtn = document.getElementById('cancelDeleteBtn');
+      var confirmDeleteBtn = document.getElementById('confirmDeleteBtn');
+
+      // ---------- Storage ----------
+      function loadBooks() {
+        try {
+          var raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return [];
+          var parsed = JSON.parse(raw);
+          if (!Array.isArray(parsed)) return [];
+          return parsed.filter(isValidBook);
+        } catch (err) {
+          console.warn('Failed to load books from localStorage:', err);
+          return [];
+        }
+      }
+
+      function saveBooks() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(books));
+        } catch (err) {
+          alert('保存失败：' + (err && err.message ? err.message : err));
+        }
+      }
+
+      function isValidBook(b) {
+        return b && typeof b === 'object'
+          && typeof b.id === 'string'
+          && typeof b.title === 'string'
+          && typeof b.author === 'string'
+          && typeof b.isbn === 'string'
+          && typeof b.status === 'string'
+          && STATUS_LABELS.hasOwnProperty(b.status);
+      }
+
+      function generateId() {
+        return 'b_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8);
+      }
+
+      // ---------- Render ----------
+      function getVisibleBooks() {
+        var term = searchTerm.trim().toLowerCase();
+        return books.filter(function (b) {
+          if (statusFilter && b.status !== statusFilter) return false;
+          if (!term) return true;
+          return (b.title || '').toLowerCase().indexOf(term) !== -1
+            || (b.author || '').toLowerCase().indexOf(term) !== -1
+            || (b.isbn || '').toLowerCase().indexOf(term) !== -1;
+        });
+      }
+
+      function renderStats() {
+        var total = books.length;
+        var available = 0, borrowed = 0, lost = 0;
+        books.forEach(function (b) {
+          if (b.status === 'available') available++;
+          else if (b.status === 'borrowed') borrowed++;
+          else if (b.status === 'lost') lost++;
+        });
+        document.getElementById('statTotal').textContent = total;
+        document.getElementById('statAvailable').textContent = available;
+        document.getElementById('statBorrowed').textContent = borrowed;
+        document.getElementById('statLost').textContent = lost;
+        document.getElementById('statVisible').textContent = getVisibleBooks().length;
+      }
+
+      function renderTable() {
+        var visible = getVisibleBooks();
+        bookTableBody.innerHTML = '';
+        if (visible.length === 0) {
+          emptyState.style.display = 'block';
+          if (books.length === 0) {
+            emptyState.textContent = '暂无图书，点击「新增图书」开始添加';
+          } else {
+            emptyState.textContent = '没有匹配的图书';
+          }
+        } else {
+          emptyState.style.display = 'none';
+          var frag = document.createDocumentFragment();
+          visible.forEach(function (b) {
+            var tr = document.createElement('tr');
+
+            var tdTitle = document.createElement('td');
+            tdTitle.textContent = b.title;
+            tr.appendChild(tdTitle);
+
+            var tdAuthor = document.createElement('td');
+            tdAuthor.textContent = b.author;
+            tr.appendChild(tdAuthor);
+
+            var tdIsbn = document.createElement('td');
+            tdIsbn.textContent = b.isbn;
+            tr.appendChild(tdIsbn);
+
+            var tdStatus = document.createElement('td');
+            var badge = document.createElement('span');
+            badge.className = 'status-badge ' + (STATUS_CLASSES[b.status] || 'status-available');
+            badge.textContent = STATUS_LABELS[b.status] || b.status;
+            tdStatus.appendChild(badge);
+            tr.appendChild(tdStatus);
+
+            var tdActions = document.createElement('td');
+            var actionsDiv = document.createElement('div');
+            actionsDiv.className = 'actions';
+
+            var editBtn = document.createElement('button');
+            editBtn.className = 'btn btn-secondary btn-sm';
+            editBtn.textContent = '编辑';
+            editBtn.addEventListener('click', function () { openEditModal(b.id); });
+            actionsDiv.appendChild(editBtn);
+
+            var delBtn = document.createElement('button');
+            delBtn.className = 'btn btn-danger btn-sm';
+            delBtn.textContent = '删除';
+            delBtn.addEventListener('click', function () { openDeleteModal(b.id); });
+            actionsDiv.appendChild(delBtn);
+
+            tdActions.appendChild(actionsDiv);
+            tr.appendChild(tdActions);
+
+            frag.appendChild(tr);
+          });
+          bookTableBody.appendChild(frag);
+        }
+        renderStats();
+      }
+
+      // ---------- Modal: add/edit ----------
+      function openAddModal() {
+        bookIdInput.value = '';
+        titleInput.value = '';
+        authorInput.value = '';
+        isbnInput.value = '';
+        statusSelect.value = 'available';
+        formError.textContent = '';
+        modalTitle.textContent = '新增图书';
+        editModal.classList.add('active');
+        setTimeout(function () { titleInput.focus(); }, 0);
+      }
+
+      function openEditModal(id) {
+        var book = books.find(function (b) { return b.id === id; });
+        if (!book) return;
+        bookIdInput.value = book.id;
+        titleInput.value = book.title;
+        authorInput.value = book.author;
+        isbnInput.value = book.isbn;
+        statusSelect.value = book.status;
+        formError.textContent = '';
+        modalTitle.textContent = '编辑图书';
+        editModal.classList.add('active');
+        setTimeout(function () { titleInput.focus(); }, 0);
+      }
+
+      function closeEditModal() {
+        editModal.classList.remove('active');
+      }
+
+      function handleFormSubmit(event) {
+        event.preventDefault();
+        formError.textContent = '';
+
+        var title = titleInput.value.trim();
+        var author = authorInput.value.trim();
+        var isbn = isbnInput.value.trim();
+        var status = statusSelect.value;
+
+        if (!title) { formError.textContent = '书名不能为空'; titleInput.focus(); return; }
+        if (!author) { formError.textContent = '作者不能为空'; authorInput.focus(); return; }
+        if (!isbn) { formError.textContent = 'ISBN 不能为空'; isbnInput.focus(); return; }
+        if (!ISBN_PATTERN.test(isbn)) {
+          formError.textContent = 'ISBN 格式无效（仅允许数字、X/x、连字符、空格，6-20 位）';
+          isbnInput.focus();
+          return;
+        }
+        if (!STATUS_LABELS.hasOwnProperty(status)) {
+          formError.textContent = '状态无效';
+          return;
+        }
+
+        var id = bookIdInput.value;
+        if (id) {
+          var idx = books.findIndex(function (b) { return b.id === id; });
+          if (idx === -1) {
+            formError.textContent = '未找到该图书';
+            return;
+          }
+          books[idx] = {
+            id: books[idx].id,
+            title: title,
+            author: author,
+            isbn: isbn,
+            status: status,
+            updatedAt: Date.now()
+          };
+        } else {
+          var newBook = {
+            id: generateId(),
+            title: title,
+            author: author,
+            isbn: isbn,
+            status: status,
+            createdAt: Date.now(),
+            updatedAt: Date.now()
+          };
+          books.push(newBook);
+        }
+
+        saveBooks();
+        closeEditModal();
+        renderTable();
+      }
+
+      // ---------- Modal: delete ----------
+      function openDeleteModal(id) {
+        var book = books.find(function (b) { return b.id === id; });
+        if (!book) return;
+        pendingDeleteId = id;
+        deleteBookTitle.textContent = book.title;
+        deleteModal.classList.add('active');
+      }
+
+      function closeDeleteModal() {
+        deleteModal.classList.remove('active');
+        pendingDeleteId = null;
+      }
+
+      function confirmDelete() {
+        if (!pendingDeleteId) return;
+        books = books.filter(function (b) { return b.id !== pendingDeleteId; });
+        saveBooks();
+        closeDeleteModal();
+        renderTable();
+      }
+
+      // ---------- Import / Export ----------
+      function exportJSON() {
+        var data = JSON.stringify(books, null, 2);
+        var blob = new Blob([data], { type: 'application/json' });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement('a');
+        a.href = url;
+        a.download = 'books-' + new Date().toISOString().slice(0, 10) + '.json';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      }
+
+      function importJSON(file) {
+        var reader = new FileReader();
+        reader.onload = function (e) {
+          try {
+            var parsed = JSON.parse(e.target.result);
+            if (!Array.isArray(parsed)) throw new Error('JSON 内容必须是数组');
+            var imported = parsed.filter(isValidBook);
+            if (imported.length === 0) {
+              alert('未找到有效的图书记录');
+              return;
+            }
+            var existingIds = {};
+            books.forEach(function (b) { existingIds[b.id] = true; });
+            var added = 0, skipped = 0;
+            imported.forEach(function (b) {
+              if (existingIds[b.id]) { skipped++; return; }
+              books.push(b);
+              existingIds[b.id] = true;
+              added++;
+            });
+            saveBooks();
+            renderTable();
+            alert('导入完成：新增 ' + added + ' 条，跳过重复 ' + skipped + ' 条');
+          } catch (err) {
+            alert('导入失败：' + (err && err.message ? err.message : err));
+          }
+        };
+        reader.onerror = function () {
+          alert('文件读取失败');
+        };
+        reader.readAsText(file);
+      }
+
+      // ---------- Event wiring ----------
+      bookForm.addEventListener('submit', handleFormSubmit);
+      cancelBtn.addEventListener('click', closeEditModal);
+      addBtn.addEventListener('click', openAddModal);
+      exportBtn.addEventListener('click', exportJSON);
+      importBtn.addEventListener('click', function () { importFile.click(); });
+      importFile.addEventListener('change', function () {
+        if (importFile.files && importFile.files[0]) {
+          importJSON(importFile.files[0]);
+          importFile.value = '';
+        }
+      });
+
+      cancelDeleteBtn.addEventListener('click', closeDeleteModal);
+      confirmDeleteBtn.addEventListener('click', confirmDelete);
+
+      searchInput.addEventListener('input', function () {
+        searchTerm = searchInput.value;
+        renderTable();
+      });
+      statusFilterEl.addEventListener('change', function () {
+        statusFilter = statusFilterEl.value;
+        renderTable();
+      });
+
+      // Click outside modal to close
+      editModal.addEventListener('click', function (e) {
+        if (e.target === editModal) closeEditModal();
+      });
+      deleteModal.addEventListener('click', function (e) {
+        if (e.target === deleteModal) closeDeleteModal();
+      });
+
+      // Escape key closes modals
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') {
+          if (editModal.classList.contains('active')) closeEditModal();
+          if (deleteModal.classList.contains('active')) closeDeleteModal();
+        }
+      });
+
+      // Initial render
+      renderTable();
+    })();
+  </script>
+</body>
+</html>
