@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>图书管理系统 · Library Manager</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --panel: #111c33;
+    --panel-2: #15213d;
+    --border: #233456;
+    --text: #e6ecff;
+    --muted: #93a3c4;
+    --accent: #4f8bff;
+    --accent-2: #38e1a1;
+    --danger: #ff6b6b;
+    --warn: #f5b14b;
+    --shadow: 0 8px 24px rgba(0,0,0,0.25);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+      "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    background: linear-gradient(135deg, #0b1226 0%, #142047 100%);
+    color: var(--text);
+    min-height: 100vh;
+  }
+  header {
+    padding: 28px 32px 18px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(8, 14, 32, 0.6);
+    backdrop-filter: blur(8px);
+    position: sticky; top: 0; z-index: 10;
+  }
+  header h1 {
+    margin: 0 0 4px 0;
+    font-size: 22px;
+    letter-spacing: 0.5px;
+  }
+  header .sub { color: var(--muted); font-size: 13px; }
+
+  main {
+    max-width: 1200px;
+    margin: 24px auto;
+    padding: 0 20px 60px;
+    display: grid;
+    grid-template-columns: 320px 1fr;
+    gap: 20px;
+  }
+  @media (max-width: 880px) {
+    main { grid-template-columns: 1fr; }
+  }
+
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+  .card h2 {
+    margin: 0;
+    padding: 14px 18px;
+    font-size: 14px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    border-bottom: 1px solid var(--border);
+    background: var(--panel-2);
+  }
+  .card .body { padding: 16px 18px; }
+
+  /* stats */
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    padding: 16px;
+  }
+  .stat {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px;
+    text-align: center;
+  }
+  .stat .v { font-size: 26px; font-weight: 700; color: var(--accent-2); }
+  .stat .l { font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+  /* form */
+  form .row { display: flex; gap: 10px; margin-bottom: 10px; }
+  form .row > * { flex: 1; }
+  label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+  input, select, textarea {
+    width: 100%;
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 9px 10px;
+    border-radius: 8px;
+    font: inherit;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+  textarea { min-height: 60px; resize: vertical; }
+  .btn {
+    cursor: pointer;
+    border: 1px solid var(--border);
+    background: var(--panel-2);
+    color: var(--text);
+    padding: 8px 14px;
+    border-radius: 8px;
+    font: inherit;
+    transition: all 0.15s;
+  }
+  .btn:hover { border-color: var(--accent); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn.primary:hover { background: #3a76ee; }
+  .btn.danger { background: transparent; border-color: var(--danger); color: var(--danger); }
+  .btn.danger:hover { background: rgba(255,107,107,0.12); }
+  .btn.ghost { background: transparent; }
+
+  /* toolbar */
+  .toolbar {
+    display: flex;
+    gap: 10px;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+    background: var(--panel-2);
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .toolbar input.search { flex: 1; min-width: 200px; }
+  .toolbar select { width: auto; }
+
+  /* table */
+  table { width: 100%; border-collapse: collapse; }
+  th, td { padding: 10px 14px; text-align: left; font-size: 14px; border-bottom: 1px solid var(--border); }
+  th { color: var(--muted); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; background: var(--panel-2); position: sticky; top: 0; }
+  tr:hover td { background: rgba(79,139,255,0.06); }
+  .pill {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 12px;
+    background: rgba(79,139,255,0.15);
+    color: var(--accent);
+    border: 1px solid rgba(79,139,255,0.3);
+  }
+  .pill.warn { background: rgba(245,177,75,0.12); color: var(--warn); border-color: rgba(245,177,75,0.3); }
+  .pill.danger { background: rgba(255,107,107,0.12); color: var(--danger); border-color: rgba(255,107,107,0.3); }
+  .pill.ok { background: rgba(56,225,161,0.12); color: var(--accent-2); border-color: rgba(56,225,161,0.3); }
+  .actions { display: flex; gap: 6px; }
+  .iconbtn {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    border-radius: 6px;
+    padding: 4px 8px;
+    cursor: pointer;
+    font-size: 12px;
+  }
+  .iconbtn:hover { color: var(--text); border-color: var(--accent); }
+  .iconbtn.del:hover { color: var(--danger); border-color: var(--danger); }
+
+  .table-wrap { max-height: 540px; overflow: auto; }
+
+  /* category chips */
+  .cats { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 16px; border-bottom: 1px solid var(--border); background: var(--panel-2); }
+  .cat-chip {
+    cursor: pointer;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    background: transparent;
+  }
+  .cat-chip.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+  /* modal */
+  .modal-back {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.55);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 50;
+  }
+  .modal-back.show { display: flex; }
+  .modal {
+    width: min(520px, 92vw);
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    box-shadow: var(--shadow);
+  }
+  .modal header { position: static; backdrop-filter: none; background: var(--panel-2); border-bottom: 1px solid var(--border); border-radius: 12px 12px 0 0; }
+  .modal .body { padding: 18px; }
+  .modal .footer { display: flex; justify-content: flex-end; gap: 10px; padding: 12px 18px; border-top: 1px solid var(--border); background: var(--panel-2); border-radius: 0 0 12px 12px; }
+
+  .empty {
+    text-align: center;
+    padding: 40px 20px;
+    color: var(--muted);
+  }
+  .empty h3 { margin: 0 0 6px 0; color: var(--text); }
+
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%) translateY(60px);
+    background: var(--accent-2);
+    color: #062b1f;
+    padding: 10px 18px;
+    border-radius: 8px;
+    font-weight: 600;
+    box-shadow: var(--shadow);
+    opacity: 0;
+    transition: all 0.25s;
+    z-index: 100;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  footer {
+    text-align: center;
+    color: var(--muted);
+    font-size: 12px;
+    padding: 20px;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>📚 图书管理系统</h1>
+  <div class="sub">单文件 HTML · 数据本地存储 (localStorage) · CRUD + 搜索 + 分类 + 借阅统计</div>
+</header>
+
+<main>
+  <!-- LEFT: form + stats -->
+  <section style="display: flex; flex-direction: column; gap: 20px;">
+    <div class="card">
+      <h2>新增 / 编辑图书</h2>
+      <div class="body">
+        <form id="bookForm">
+          <input type="hidden" id="bookId" />
+          <div class="row">
+            <div style="flex:2">
+              <label>书名 *</label>
+              <input id="title" required maxlength="100" />
+            </div>
+            <div style="flex:1">
+              <label>ISBN</label>
+              <input id="isbn" maxlength="20" />
+            </div>
+          </div>
+          <div class="row">
+            <div>
+              <label>作者 *</label>
+              <input id="author" required maxlength="60" />
+            </div>
+            <div>
+              <label>分类 *</label>
+              <select id="category" required>
+                <option value="文学">文学</option>
+                <option value="科技">科技</option>
+                <option value="历史">历史</option>
+                <option value="哲学">哲学</option>
+                <option value="少儿">少儿</option>
+                <option value="其他">其他</option>
+              </select>
+            </div>
+          </div>
+          <div class="row">
+            <div>
+              <label>出版社</label>
+              <input id="publisher" maxlength="60" />
+            </div>
+            <div>
+              <label>出版年</label>
+              <input id="year" type="number" min="0" max="2100" />
+            </div>
+            <div>
+              <label>库存</label>
+              <input id="stock" type="number" min="0" value="1" />
+            </div>
+          </div>
+          <div>
+            <label>简介</label>
+            <textarea id="summary" maxlength="500"></textarea>
+          </div>
+          <div style="display:flex; gap:8px; margin-top: 10px;">
+            <button type="submit" class="btn primary" id="submitBtn">添加图书</button>
+            <button type="button" class="btn ghost" id="resetBtn">重置</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>统计概览</h2>
+      <div class="stats">
+        <div class="stat"><div class="v" id="statTotal">0</div><div class="l">总藏书</div></div>
+        <div class="stat"><div class="v" id="statAvail">0</div><div class="l">可借阅</div></div>
+        <div class="stat"><div class="v" id="statLent">0</div><div class="l">已借出</div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>数据管理</h2>
+      <div class="body" style="display:flex; gap:8px; flex-wrap: wrap;">
+        <button class="btn" id="exportBtn">导出 JSON</button>
+        <label class="btn" style="cursor:pointer;">
+          导入 JSON
+          <input id="importInput" type="file" accept="application/json" style="display:none;" />
+        </label>
+        <button class="btn" id="seedBtn">载入示例数据</button>
+        <button class="btn danger" id="clearBtn">清空全部</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- RIGHT: list -->
+  <section class="card">
+    <h2>图书列表</h2>
+    <div class="toolbar">
+      <input id="searchInput" class="search" placeholder="🔍 搜索书名 / 作者 / ISBN / 出版社…" />
+      <select id="statusFilter">
+        <option value="all">全部状态</option>
+        <option value="available">可借阅</option>
+        <option value="lent">已借出</option>
+      </select>
+      <select id="sortBy">
+        <option value="created_desc">最新添加</option>
+        <option value="title_asc">书名 A→Z</option>
+        <option value="author_asc">作者 A→Z</option>
+        <option value="year_desc">出版年（新→旧）</option>
+      </select>
+    </div>
+    <div class="cats" id="catChips"></div>
+    <div class="table-wrap">
+      <table id="bookTable">
+        <thead>
+          <tr>
+            <th>书名</th>
+            <th>作者</th>
+            <th>分类</th>
+            <th>库存</th>
+            <th>状态</th>
+            <th>操作</th>
+          </tr>
+        </thead>
+        <tbody id="bookTbody"></tbody>
+      </table>
+      <div class="empty" id="emptyState" style="display:none;">
+        <h3>暂无图书</h3>
+        <div>左侧填表添加，或点击「载入示例数据」试试看。</div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- Borrow modal -->
+<div class="modal-back" id="borrowBackdrop">
+  <div class="modal">
+    <header><h2 style="margin:0;padding:14px 18px;border:none;background:transparent;font-size:16px;">借阅登记</h2></header>
+    <div class="body">
+      <p id="borrowTarget" style="margin-top:0;color:var(--muted);"></p>
+      <label>借阅人 *</label>
+      <input id="borrower" placeholder="姓名 / 学号" />
+      <label style="margin-top:10px;">应还日期</label>
+      <input id="dueDate" type="date" />
+    </div>
+    <div class="footer">
+      <button class="btn ghost" id="borrowCancel">取消</button>
+      <button class="btn primary" id="borrowConfirm">确认借出</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<footer>© 图书管理系统 · 数据保存在浏览器本地 · <span id="updatedAt"></span></footer>
+
+<script>
+(function () {
+  'use strict';
+
+  const STORAGE_KEY = 'lib_books_v1';
+  const SETTINGS_KEY = 'lib_settings_v1';
+
+  // --- State ---
+  let books = load();
+  let activeCategory = 'all';
+  let editingId = null;
+  let borrowId = null;
+
+  // --- Persistence ---
+  function load() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      return raw ? JSON.parse(raw) : [];
+    } catch (e) { return []; }
+  }
+  function save() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(books));
+    document.getElementById('updatedAt').textContent =
+      '最后更新：' + new Date().toLocaleString('zh-CN');
+  }
+
+  // --- Utils ---
+  function uid() { return 'b_' + Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+  function esc(s) {
+    return String(s ?? '').replace(/[&<>"']/g, c => ({
+      '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+    }[c]));
+  }
+  function toast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toast._h);
+    toast._h = setTimeout(() => t.classList.remove('show'), 1800);
+  }
+  function statusOf(b) {
+    if (b.stock <= 0) return { key:'lent', label:'已借出', cls:'danger' };
+    if (b.loans && b.loans.length) return { key:'lent', label:`借出 ${b.loans.length} 本`, cls:'warn' };
+    return { key:'available', label:'可借阅', cls:'ok' };
+  }
+
+  // --- Categories ---
+  function renderCategories() {
+    const cats = new Set(['all']);
+    books.forEach(b => cats.add(b.category || '其他'));
+    const wrap = document.getElementById('catChips');
+    wrap.innerHTML = '';
+    [...cats].forEach(c => {
+      const btn = document.createElement('button');
+      btn.className = 'cat-chip' + (c === activeCategory ? ' active' : '');
+      btn.textContent = c === 'all' ? '全部' : c;
+      btn.onclick = () => { activeCategory = c; renderCategories(); renderTable(); };
+      wrap.appendChild(btn);
+    });
+  }
+
+  // --- Table ---
+  function renderTable() {
+    const q = document.getElementById('searchInput').value.trim().toLowerCase();
+    const status = document.getElementById('statusFilter').value;
+    const sort = document.getElementById('sortBy').value;
+
+    let rows = books.filter(b => {
+      if (activeCategory !== 'all' && b.category !== activeCategory) return false;
+      if (status !== 'all' && statusOf(b).key !== status) return false;
+      if (q) {
+        const hay = [b.title, b.author, b.isbn, b.publisher].join(' ').toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+
+    rows.sort((a, b) => {
+      switch (sort) {
+        case 'title_asc':   return a.title.localeCompare(b.title, 'zh');
+        case 'author_asc':  return a.author.localeCompare(b.author, 'zh');
+        case 'year_desc':   return (b.year||0) - (a.year||0);
+        case 'created_desc':
+        default: return (b.createdAt||0) - (a.createdAt||0);
+      }
+    });
+
+    const tbody = document.getElementById('bookTbody');
+    const empty = document.getElementById('emptyState');
+    if (rows.length === 0) {
+      tbody.innerHTML = '';
+      empty.style.display = 'block';
+    } else {
+      empty.style.display = 'none';
+      tbody.innerHTML = rows.map(b => {
+        const s = statusOf(b);
+        return `
+          <tr data-id="${b.id}">
+            <td><strong>${esc(b.title)}</strong><div style="color:var(--muted);font-size:12px;">${esc(b.publisher||'')} ${b.year? '· '+b.year:''}</div></td>
+            <td>${esc(b.author)}</td>
+            <td><span class="pill">${esc(b.category)}</span></td>
+            <td>${b.stock}</td>
+            <td><span class="pill ${s.cls}">${esc(s.label)}</span></td>
+            <td class="actions">
+              <button class="iconbtn" data-act="edit">编辑</button>
+              <button class="iconbtn" data-act="borrow" ${b.stock<=0?'disabled style="opacity:.5;cursor:not-allowed;"':''}>借出</button>
+              <button class="iconbtn" data-act="return" ${(!b.loans||!b.loans.length)?'disabled style="opacity:.5;cursor:not-allowed;"':''}>归还</button>
+              <button class="iconbtn del" data-act="del">删除</button>
+            </td>
+          </tr>`;
+      }).join('');
+    }
+
+    // stats
+    const total = books.length;
+    const lent = books.filter(b => b.loans && b.loans.length).length;
+    const avail = books.filter(b => !b.loans || b.loans.length === 0).length;
+    document.getElementById('statTotal').textContent = total;
+    document.getElementById('statAvail').textContent = avail;
+    document.getElementById('statLent').textContent = lent;
+  }
+
+  // --- Form ---
+  function resetForm() {
+    editingId = null;
+    document.getElementById('bookForm').reset();
+    document.getElementById('bookId').value = '';
+    document.getElementById('stock').value = 1;
+    document.getElementById('submitBtn').textContent = '添加图书';
+  }
+  function fillForm(b) {
+    editingId = b.id;
+    document.getElementById('bookId').value = b.id;
+    document.getElementById('title').value = b.title;
+    document.getElementById('author').value = b.author;
+    document.getElementById('isbn').value = b.isbn || '';
+    document.getElementById('category').value = b.category || '其他';
+    document.getElementById('publisher').value = b.publisher || '';
+    document.getElementById('year').value = b.year || '';
+    document.getElementById('stock').value = b.stock;
+    document.getElementById('summary').value = b.summary || '';
+    document.getElementById('submitBtn').textContent = '保存修改';
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  document.getElementById('bookForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const payload = {
+      title: document.getElementById('title').value.trim(),
+      author: document.getElementById('author').value.trim(),
+      isbn: document.getElementById('isbn').value.trim(),
+      category: document.getElementById('category').value,
+      publisher: document.getElementById('publisher').value.trim(),
+      year: parseInt(document.getElementById('year').value) || null,
+      stock: Math.max(0, parseInt(document.getElementById('stock').value) || 0),
+      summary: document.getElementById('summary').value.trim(),
+    };
+    if (!payload.title || !payload.author) { toast('书名和作者必填'); return; }
+
+    if (editingId) {
+      const i = books.findIndex(b => b.id === editingId);
+      if (i >= 0) {
+        books[i] = { ...books[i], ...payload };
+        toast('已更新');
+      }
+    } else {
+      books.push({ id: uid(), createdAt: Date.now(), loans: [], ...payload });
+      toast('已添加');
+    }
+    save();
+    resetForm();
+    renderCategories();
+    renderTable();
+  });
+  document.getElementById('resetBtn').onclick = resetForm;
+
+  // --- Row actions (event delegation) ---
+  document.getElementById('bookTbody').addEventListener('click', (e) => {
+    const btn = e.target.closest('button[data-act]');
+    if (!btn) return;
+    const tr = btn.closest('tr');
+    const id = tr && tr.dataset.id;
+    if (!id) return;
+    const b = books.find(x => x.id === id);
+    if (!b) return;
+    const act = btn.dataset.act;
+    if (act === 'edit') fillForm(b);
+    else if (act === 'del') {
+      if (!confirm(`删除「${b.title}」？此操作不可恢复。`)) return;
+      books = books.filter(x => x.id !== id);
+      save(); renderCategories(); renderTable(); toast('已删除');
+    } else if (act === 'borrow') {
+      openBorrow(b);
+    } else if (act === 'return') {
+      if (!b.loans || !b.loans.length) return;
+      // return the most recent loan
+      const loan = b.loans.pop();
+      b.stock = (b.stock || 0) + 1;
+      save(); renderTable(); toast(`已归还 — ${loan.borrower}`);
+    }
+  });
+
+  // --- Borrow modal ---
+  function openBorrow(b) {
+    borrowId = b.id;
+    document.getElementById('borrowTarget').textContent =
+      `《${b.title}》 — 当前库存 ${b.stock} 本`;
+    document.getElementById('borrower').value = '';
+    const due = new Date(); due.setDate(due.getDate() + 30);
+    document.getElementById('dueDate').value = due.toISOString().slice(0, 10);
+    document.getElementById('borrowBackdrop').classList.add('show');
+    setTimeout(() => document.getElementById('borrower').focus(), 50);
+  }
+  function closeBorrow() {
+    borrowId = null;
+    document.getElementById('borrowBackdrop').classList.remove('show');
+  }
+  document.getElementById('borrowCancel').onclick = closeBorrow;
+  document.getElementById('borrowBackdrop').addEventListener('click', (e) => {
+    if (e.target.id === 'borrowBackdrop') closeBorrow();
+  });
+  document.getElementById('borrowConfirm').onclick = () => {
+    const b = books.find(x => x.id === borrowId);
+    if (!b) return closeBorrow();
+    const who = document.getElementById('borrower').value.trim();
+    if (!who) { toast('请填写借阅人'); return; }
+    if (b.stock <= 0) { toast('库存不足'); return; }
+    b.loans = b.loans || [];
+    b.loans.push({
+      borrower: who,
+      borrowedAt: new Date().toISOString(),
+      dueAt: document.getElementById('dueDate').value || null,
+    });
+    b.stock -= 1;
+    save(); renderTable(); closeBorrow(); toast(`已借出给 ${who}`);
+  };
+
+  // --- Toolbar filters ---
+  document.getElementById('searchInput').addEventListener('input', renderTable);
+  document.getElementById('statusFilter').addEventListener('change', renderTable);
+  document.getElementById('sortBy').addEventListener('change', renderTable);
+
+  // --- Data mgmt ---
+  document.getElementById('exportBtn').onclick = () => {
+    const blob = new Blob([JSON.stringify(books, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `books-${new Date().toISOString().slice(0,10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    toast('已导出');
+  };
+  document.getElementById('importInput').addEventListener('change', (e) => {
+    const f = e.target.files[0]; if (!f) return;
+    const r = new FileReader();
+    r.onload = () => {
+      try {
+        const data = JSON.parse(r.result);
+        if (!Array.isArray(data)) throw new Error('格式错误');
+        if (!confirm(`将导入 ${data.length} 条记录，覆盖当前数据。继续？`)) return;
+        books = data.map(x => ({ id: x.id || uid(), loans: x.loans || [], createdAt: x.createdAt || Date.now(), ...x }));
+        save(); renderCategories(); renderTable(); toast('已导入');
+      } catch (err) { toast('导入失败：' + err.message); }
+    };
+    r.readAsText(f);
+  });
+  document.getElementById('seedBtn').onclick = () => {
+    const seeds = [
+      { title: '三体', author: '刘慈欣', category: '文学', publisher: '重庆出版社', year: 2008, stock: 3, summary: '地球文明与三体文明的宇宙级对话。' },
+      { title: '深入理解计算机系统', author: 'Randal E. Bryant', category: '科技', publisher: '机械工业出版社', year: 2016, stock: 2, summary: 'CSAPP，从程序员视角讲解计算机系统。' },
+      { title: '人类简史', author: '尤瓦尔·赫拉利', category: '历史', publisher: '中信出版社', year: 2014, stock: 4, summary: '从认知革命到人工智能的人类全景史。' },
+      { title: '苏菲的世界', author: '乔斯坦·贾德', category: '哲学', publisher: '作家出版社', year: 1999, stock: 2, summary: '一封写给少年的西方哲学史入门书。' },
+      { title: '夏洛的网', author: 'E.B. White', category: '少儿', publisher: '上海译文出版社', year: 2004, stock: 5, summary: '关于友谊、死亡与生命的童话。' },
+    ];
+    seeds.forEach(s => books.push({ id: uid(), createdAt: Date.now() - Math.floor(Math.random()*1e8), loans: [], ...s }));
+    save(); renderCategories(); renderTable(); toast('已载入示例');
+  };
+  document.getElementById('clearBtn').onclick = () => {
+    if (!books.length) { toast('已经是空的'); return; }
+    if (!confirm('清空全部图书？此操作不可恢复。')) return;
+    books = []; save(); renderCategories(); renderTable(); toast('已清空');
+  };
+
+  // --- Init ---
+  save(); // sets updatedAt
+  renderCategories();
+  renderTable();
+})();
+</script>
+</body>
+</html>
